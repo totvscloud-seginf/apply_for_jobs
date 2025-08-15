@@ -1,0 +1,8 @@
+fastapi
+sqlmodel
+cryptography
+uvicorn
+redis
+fastapi-limiter
+aiosqlite
+python-dotenv
