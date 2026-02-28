@@ -37,12 +37,39 @@ function CopyIcon() {
   )
 }
 
+function fallbackCopyText(text) {
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.focus()
+  textarea.select()
+  const copied = document.execCommand('copy')
+  document.body.removeChild(textarea)
+  return copied
+}
+
+function sanitizeTimePart(value) {
+  return value.replace(/\D/g, '').slice(0, 2)
+}
+
+function normalizeTimePart(value, maxValue) {
+  const numeric = Number.parseInt(value, 10)
+  if (Number.isNaN(numeric) || numeric < 0) return '00'
+  const normalized = Math.min(maxValue, numeric)
+  return String(normalized).padStart(2, '0')
+}
+
 function CreatePage() {
   const [manualPassword, setManualPassword] = useState('')
   const [useGenerator, setUseGenerator] = useState(true)
   const [maxViews, setMaxViews] = useState(2)
   const [ttlDays, setTtlDays] = useState(1)
-  const [ttlExtraHours, setTtlExtraHours] = useState(0)
+  const [ttlHours, setTtlHours] = useState('00')
+  const [ttlMinutes, setTtlMinutes] = useState('00')
+  const [ttlSeconds, setTtlSeconds] = useState('00')
   const [length, setLength] = useState(16)
   const [includeUppercase, setIncludeUppercase] = useState(true)
   const [includeLowercase, setIncludeLowercase] = useState(true)
@@ -59,9 +86,12 @@ function CreatePage() {
     setLoading(true)
 
     try {
-      const totalSeconds = (Number(ttlDays) * 24 * 3600) + (Number(ttlExtraHours) * 3600)
+      const hours = Number.parseInt(ttlHours || '0', 10) || 0
+      const minutes = Number.parseInt(ttlMinutes || '0', 10) || 0
+      const seconds = Number.parseInt(ttlSeconds || '0', 10) || 0
+      const totalSeconds = (Number(ttlDays) * 24 * 3600) + (hours * 3600) + (minutes * 60) + seconds
       if (totalSeconds < 60) {
-        setError('Defina pelo menos 1 hora de validade.')
+        setError('Defina pelo menos 1 minuto de validade.')
         setLoading(false)
         return
       }
@@ -73,8 +103,7 @@ function CreatePage() {
 
       const payload = {
         max_views: Number(maxViews),
-        ttl_days: Number(ttlDays),
-        ttl_extra_hours: Number(ttlExtraHours)
+        ttl_seconds: totalSeconds
       }
 
       if (useGenerator) {
@@ -168,20 +197,41 @@ function CreatePage() {
             />
           </label>
           <label>
-            Validade em Horas
-            <input
-              type="number"
-              min="0"
-              max="23"
-              value={ttlExtraHours}
-              onChange={(e) => {
-                const raw = Number(e.target.value)
-                if (Number.isNaN(raw)) return
-                const normalized = Math.max(0, Math.min(23, Math.trunc(raw)))
-                setTtlExtraHours(normalized)
-              }}
-              required
-            />
+            Validade adicional em Horas (HH:MM:SS)
+            <div className="time-input-group" role="group" aria-label="Validade adicional em horas minutos e segundos">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                placeholder="HH"
+                value={ttlHours}
+                onChange={(e) => setTtlHours(sanitizeTimePart(e.target.value))}
+                onBlur={() => setTtlHours((prev) => normalizeTimePart(prev, 23))}
+                aria-label="Horas"
+              />
+              <span className="time-separator">:</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                placeholder="MM"
+                value={ttlMinutes}
+                onChange={(e) => setTtlMinutes(sanitizeTimePart(e.target.value))}
+                onBlur={() => setTtlMinutes((prev) => normalizeTimePart(prev, 59))}
+                aria-label="Minutos"
+              />
+              <span className="time-separator">:</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                placeholder="SS"
+                value={ttlSeconds}
+                onChange={(e) => setTtlSeconds(sanitizeTimePart(e.target.value))}
+                onBlur={() => setTtlSeconds((prev) => normalizeTimePart(prev, 59))}
+                aria-label="Segundos"
+              />
+            </div>
           </label>
         </div>
 
@@ -235,8 +285,16 @@ function ViewPage() {
     if (!password) return
 
     try {
-      await navigator.clipboard.writeText(password)
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(password)
+      } else {
+        const copiedWithFallback = fallbackCopyText(password)
+        if (!copiedWithFallback) {
+          throw new Error('fallback-copy-failed')
+        }
+      }
       setCopied(true)
+      setError('')
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
       setError('Nao foi possivel copiar automaticamente.')

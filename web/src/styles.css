@@ -113,6 +113,25 @@ input[type='text']:focus {
   box-shadow: 0 0 0 3px rgba(0, 87, 196, 0.14);
 }
 
+.time-input-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.time-input-group input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-separator {
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+  line-height: 1;
+}
+
 button {
   border: 0;
   border-radius: 10px;
@@ -136,12 +155,20 @@ button:disabled {
 }
 
 .mode-toggle {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.35rem;
+  background: #fff;
 }
 
 .mode-toggle button {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
   background: #e4ebf5;
   color: var(--ink);
   box-shadow: none;
@@ -409,5 +436,9 @@ button:disabled {
   .copy-btn {
     width: 100%;
     justify-content: center;
+  }
+
+  .time-input-group {
+    gap: 0.3rem;
   }
 }
