@@ -59,6 +59,7 @@ dist/
 # Misc
 tmp/
 temp/
+bucket-policy.json
 
 # Legacy folders (local cleanup pending on Windows filesystem)
 backend/
