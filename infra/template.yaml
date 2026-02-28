@@ -68,6 +68,7 @@ Resources:
       Environment:
         Variables:
           APP_BASE_URL: !Ref AppBaseUrl
+          CORS_ALLOWED_ORIGINS: !Ref FrontendOrigin
           STORAGE_BACKEND: !Ref StorageBackend
           SECRETS_TABLE: !Ref SecretsTableName
           SECRET_ENCRYPTION_KEY_SSM_PARAM: !Ref EncryptionKeySsmParam
