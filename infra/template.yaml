@@ -70,7 +70,6 @@ Resources:
           APP_BASE_URL: !Ref AppBaseUrl
           STORAGE_BACKEND: !Ref StorageBackend
           SECRETS_TABLE: !Ref SecretsTableName
-          AWS_REGION: !Ref AWS::Region
           SECRET_ENCRYPTION_KEY_SSM_PARAM: !Ref EncryptionKeySsmParam
       Policies:
         - DynamoDBCrudPolicy:

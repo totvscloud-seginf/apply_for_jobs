@@ -1,0 +1,13 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "secure-password-share-api"
+resolve_s3 = true
+s3_prefix = "secure-password-share-api"
+region = "us-east-2"
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "AppBaseUrl=\"http://localhost:5173\" FrontendOrigin=\"http://localhost:5173\" StorageBackend=\"dynamodb\" SecretsTableName=\"secure-password-secrets\" EncryptionKeySsmParam=\"/secure-password-share/fernet-key\""
+image_repositories = []
+
+[default.global.parameters]
+region = "us-east-2"
