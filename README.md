@@ -11,6 +11,35 @@ Implementação de referência para o desafio do `README` original, usando:
 
 A proposta de arquitetura está em https://excalidraw.com/#room=153fb0b0612dbc5d3f49,xat1QAM7Fgn7LVvxk0Ss6Q
 
+## Acesso em produção
+
+- Frontend (S3 Website):
+  - `http://kaiquenoronha-secure-password-share-web-us-east-2.s3-website.us-east-2.amazonaws.com`
+- API base (API Gateway):
+  - `https://ot5xrpk51j.execute-api.us-east-2.amazonaws.com`
+- Healthcheck:
+  - `https://ot5xrpk51j.execute-api.us-east-2.amazonaws.com/health`
+
+Exemplos rápidos:
+
+```bash
+curl https://ot5xrpk51j.execute-api.us-east-2.amazonaws.com/health
+```
+
+Criar segredo:
+
+```bash
+curl -X POST https://ot5xrpk51j.execute-api.us-east-2.amazonaws.com/api/secrets \
+  -H "Content-Type: application/json" \
+  -d '{"password":"MinhaSenha#2026","max_views":2,"ttl_days":1,"ttl_extra_hours":0}'
+```
+
+Visualizar segredo (substituir TOKEN):
+
+```bash
+curl https://ot5xrpk51j.execute-api.us-east-2.amazonaws.com/api/secrets/TOKEN
+```
+
 ## Funcionalidades implementadas
 
 1. Usuário pode:
