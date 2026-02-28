@@ -149,6 +149,19 @@ def test_missing_password_and_generate_returns_422(client: TestClient, clock: di
     assert response.status_code == 422
 
 
+def test_password_over_100_chars_returns_422(client: TestClient, clock: dict[str, int]) -> None:
+    clock["now"] = 1_700_000_550
+    response = client.post(
+        "/api/secrets",
+        json={
+            "password": "x" * 101,
+            "max_views": 2,
+            "ttl_seconds": 3600,
+        },
+    )
+    assert response.status_code == 422
+
+
 def test_dynamodb_mode_requires_encryption_key() -> None:
     object.__setattr__(settings, "storage_backend", "dynamodb")
     object.__setattr__(settings, "encryption_key", "")

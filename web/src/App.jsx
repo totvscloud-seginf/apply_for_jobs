@@ -37,6 +37,16 @@ function CopyIcon() {
   )
 }
 
+function EyeToggleIcon({ visible }) {
+  return (
+    <svg className="copy-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M1.5 12s3.8-6.5 10.5-6.5S22.5 12 22.5 12s-3.8 6.5-10.5 6.5S1.5 12 1.5 12Z" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="3.1" stroke="currentColor" strokeWidth="1.8" />
+      {!visible && <path d="M4 20 20 4" stroke="currentColor" strokeWidth="1.8" />}
+    </svg>
+  )
+}
+
 function fallbackCopyText(text) {
   const textarea = document.createElement('textarea')
   textarea.value = text
@@ -255,6 +265,7 @@ function CreatePage() {
 function ViewPage() {
   const { token } = useParams()
   const [password, setPassword] = useState('')
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const [viewsRemaining, setViewsRemaining] = useState(null)
   const [expiresAt, setExpiresAt] = useState('')
   const [copied, setCopied] = useState(false)
@@ -268,6 +279,7 @@ function ViewPage() {
     setViewsRemaining(null)
     setExpiresAt('')
     setCopied(false)
+    setIsPasswordVisible(false)
 
     try {
       const data = await revealSecret(token)
@@ -321,11 +333,22 @@ function ViewPage() {
       </div>
       {password && (
         <div className={`password-wrap ${copied ? 'copied' : ''}`}>
-          <p className="password">{password}</p>
-          <button type="button" className="copy-btn" onClick={onCopyPassword}>
-            <CopyIcon />
-            {copied ? 'Copiado' : 'Copiar'}
-          </button>
+          <p className={`password ${isPasswordVisible ? '' : 'masked'}`}>{password}</p>
+          <div className="password-actions">
+            <button
+              type="button"
+              className="copy-btn reveal-btn"
+              onClick={() => setIsPasswordVisible((current) => !current)}
+              aria-pressed={isPasswordVisible}
+            >
+              <EyeToggleIcon visible={isPasswordVisible} />
+              {isPasswordVisible ? 'Ocultar' : 'Revelar'}
+            </button>
+            <button type="button" className="copy-btn" onClick={onCopyPassword}>
+              <CopyIcon />
+              {copied ? 'Copiado' : 'Copiar'}
+            </button>
+          </div>
         </div>
       )}
       {(viewsRemaining !== null || expiresAt) && (

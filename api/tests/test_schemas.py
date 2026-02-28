@@ -26,3 +26,8 @@ def test_schema_rejects_conflicting_ttl_inputs() -> None:
 def test_schema_rejects_ttl_over_limit() -> None:
     with pytest.raises(ValidationError):
         CreateSecretRequest(password="abc", max_views=2, ttl_days=366, ttl_extra_hours=0)
+
+
+def test_schema_rejects_password_over_100_chars() -> None:
+    with pytest.raises(ValidationError):
+        CreateSecretRequest(password="a" * 101, max_views=2, ttl_seconds=3600)

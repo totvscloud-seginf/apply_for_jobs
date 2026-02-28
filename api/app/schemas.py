@@ -14,7 +14,7 @@ class PasswordGenerationOptions(BaseModel):
 
 
 class CreateSecretRequest(BaseModel):
-    password: str | None = Field(default=None, min_length=1, max_length=512)
+    password: str | None = Field(default=None, min_length=1, max_length=100)
     generate: PasswordGenerationOptions | None = None
     max_views: int = Field(ge=1, le=50)
     ttl_seconds: int | None = Field(default=None, ge=60, le=60 * 60 * 24 * 365)

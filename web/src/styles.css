@@ -244,6 +244,11 @@ button:disabled {
   word-break: break-word;
 }
 
+.password.masked {
+  filter: blur(6px);
+  user-select: none;
+}
+
 .password-wrap {
   border: 1px dashed rgba(0, 87, 196, 0.35);
   border-radius: 10px;
@@ -254,6 +259,13 @@ button:disabled {
   justify-content: space-between;
   gap: 0.7rem;
   animation: popIn 280ms ease both;
+}
+
+.password-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
 }
 
 .copy-btn {
@@ -276,6 +288,11 @@ button:disabled {
   box-shadow: none;
   transform: none;
   background: #f2f7ff;
+}
+
+.reveal-btn {
+  border-color: rgba(22, 33, 50, 0.2);
+  color: var(--ink);
 }
 
 .copy-icon {
@@ -433,9 +450,19 @@ button:disabled {
     align-items: flex-start;
   }
 
+  .password-actions {
+    width: auto;
+    display: inline-flex;
+    gap: 0.35rem;
+  }
+
   .copy-btn {
     width: 100%;
     justify-content: center;
+  }
+
+  .password-actions .copy-btn {
+    width: auto;
   }
 
   .time-input-group {
