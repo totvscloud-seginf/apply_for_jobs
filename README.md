@@ -1,68 +1,267 @@
-# Avaliação de conhecimentos em Desenvolvimento de Software
+# Arquitetura
+https://excalidraw.com/#room=153fb0b0612dbc5d3f49,xat1QAM7Fgn7LVvxk0Ss6Q
 
-## Considere a seguinte necessidade:
- 
-Precisamos enviar uma senha de maneira segura para um cliente. Para isso, ao invés de encaminhá-la via E-mail, SMS, Slack, etc, foi dado como solução o desenvolvimento de um sistema com as seguintes funções:
- 
-1- Usuário irá inserir uma <strong>senha</strong> ou solicitar ao Sistema para gerar <strong>senha aleatória</strong> baseada em <strong>políticas de complexidade</strong> (tipo de caracteres, números, letras, tamanho, etc); 
-- **Exemplo1**: o usuário digita sua senha no campo de texto;
-- **Exemplo2**: o usuário seleciona os parametros de complexidade de senha e ao clicar no botão "Gerar Senha" irá obter uma senha aleatória;
+# Secure Password Share
 
-2- Usuário irá especificar <strong>quantas vezes</strong> a senha gerada poderá ser vista e <strong>qual o tempo</strong> que a senha ficará válida;
-- **Exemplo**: o usuário irá especificar que a senha possa ser vista apenas <em>duas vezes</em> pelo prazo de <em>um dia</em>;
+Implementação de referência para o desafio do `README` original, usando:
+- Backend: `Python + FastAPI`
+- Frontend: `ReactJS + Vite`
+- Persistência local: `SQLite` (para desenvolvimento local)
+- Arquitetura alvo de produção: `AWS Serverless`
 
-3- O sistema irá <strong>gerar uma URL</strong> que dá acesso a visualização da senha, baseando-se nos critérios do item 02;
-- **Exemplo**: o usuário enviará a URL para que o cliente possa visualizar a senha;
+A proposta de arquitetura está em https://excalidraw.com/#room=153fb0b0612dbc5d3f49,xat1QAM7Fgn7LVvxk0Ss6Q
 
-4- Após atingir a quantidade de visualizações ou o tempo disponível, o sistema <strong>bloqueia/elimina</strong> a visualização da senha (expirado).
-A senha <strong>não deve ser armazenada</strong> após sua expiração
-- **Exemplo1**: 
-    Senha foi gerada para 2 visualizações e 2 dias de prazo. 
-    Cliente clicou na url 3 vezes seguidas no primeiro dia.
-    1º acesso: senha disponível e pôde ser visualizada. Contador atualizado para 1 view
-    2º acesso: senha disponível e pôde ser visualizada. Contador atualizado para 2 views=limite definido. Senha deletada
-    3º acesso: senha já deletada da base. Retorna mensagem de senha indispovível
-- **Exemplo2**: 
-    Senha foi gerada para 2 visualizações e 2 dias de prazo. 
-    Cliente só clicou na url depois de 4 dias que a mesma foi gerada.
-    1º acesso: senha já deletada da base após o prazo de 2 dias. Retorna mensagem de senha indispovível
-- **Exemplo3**: 
-    Senha foi gerada para 2 visualizações e 2 dias de prazo. 
-    Cliente clicou na url 2 vezes: uma assim que recebeu a mesma e a segunda depois de 5 dias.
-    1º acesso: senha disponível e pôde ser visualizada. Contador atualizado para 1 view
-    2º acesso: senha já deletada da base após o prazo de 2 dias. Retorna mensagem de senha indispovível
+## Funcionalidades implementadas
 
-## Design
+1. Usuário pode:
+- digitar uma senha manualmente, ou
+- gerar senha aleatória por política de complexidade (tamanho, letras, números, símbolos).
 
-1 - <strong>Monte um desenho</strong> com a arquitetura desse sistema, considerando todos os <strong>componentes e tecnologias</strong> necessárias para o seu correto funcionamento. Considere essa topologia utilizando, obrigatoriamente, provedores de nuvens públicas trabalhando com o <strong>conceito de serverless</strong>. Escolha a nuvem que tiver mais conforto em trabalhar (AWS, GCP, Azure, etc). Para o backend recomendamos o uso dos serviços:
-- AWS: Lambda, API Gateway, DynamoDB, entre outros que não precisem de servidor (dessa forma, desaconselhamos o uso de EC2, EKS, RDS, etc)
-- GCP: Cloud Functions, Cloud Endpoints, Cloud Firestore, entre outros que não precisem de servidor (dessa forma, desaconselhamos o uso de Compute Engine, GKE, Cloud SQL, etc)
-- Azure: Functions, API Management, CosmosDB, entre outros que não precisem de servidor (dessa forma, desaconselhamos o uso de Virtual Machine, AKS, SQL Database, etc)
- 
-2 - Explique como atender cada uma das 4 funções elencadas acima (requisítos) e o racional de sua decisão. 
-- **Exemplo**: A senha aleatória será gerada no front-end por xyz, ou será gerada com uma função no backend por abc.
- 
-3 - <strong>Opcional:</strong> Avalie quais <strong>controles de segurança</strong> são pertinentes para esse sistema, com o objetivo de protegê-lo ao máximo, evitando vazamento de dados (ex: considere o <strong>OWASP Top10</strong>). Questões de auditoria e logging são importantes também. 
+2. Usuário define:
+- quantidade máxima de visualizações (`max_views`)
+- validade em tempo (`ttl_days` + `ttl_extra_hours`, com suporte a `ttl_seconds`)
 
-4 - Sinta-se livre para adicionar seus comentários de novas melhorias que você julgar desejável. A TOTVS estimula a criatividade e a liberdade de expressão!
- 
-Faça uma sucinta explicação sobre o racional do seu desenho.
+3. Sistema gera URL única:
+- formato: `/view/{token}`
+- token com entropia alta
 
-Essa documentação pode ser entregue em um arquivo pdf ou como parte da documentação no repositório (Arquivos MarkDown com topologia no Draw.io, etc)
+4. Senha expira e deixa de ser acessível:
+- ao atingir limite de views
+- ou ao passar o prazo de validade
+- senha é removida da base nesses cenários
 
-## Implementação
+## Estrutura do projeto
 
-Faça um Fork desse repositório, Crie uma branch com seu nome (ex: application/jose_silva). 
+```text
+.
+├── api
+│   ├── app
+│   │   ├── config.py
+│   │   ├── logging_config.py
+│   │   ├── main.py
+│   │   ├── password_generator.py
+│   │   ├── repository.py
+│   │   ├── factories/
+│   │   ├── schemas.py
+│   │   ├── security.py
+│   │   ├── use_cases.py
+│   │   └── repositories/
+│   ├── tests
+│   │   ├── test_api.py
+│   │   ├── test_password_generator.py
+│   │   ├── test_repository_routing.py
+│   │   ├── test_schemas.py
+│   │   └── test_security.py
+│   ├── mypy.ini
+│   └── requirements.txt
+├── web
+│   ├── src
+│   │   ├── api.js
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   ├── styles.css
+│   │   └── timeFormat.js
+│   ├── tests
+│   │   └── smoke.test.mjs
+│   ├── index.html
+│   └── package.json
+├── infra
+│   └── template.yaml
+└── docs
+    ├── architecture.md
+    └── apresentacao_sistema.md
+```
 
-Selecione uma das linguagens abaixo para implementar o backend do projeto:
-- Python
-- C (e suas variações)
-- Golang
+## Como rodar localmente
 
-Selecione um dos frameworks abaixo para implementar o frontend do projeto:
-- ReactJC
-- AngularJS
+## 1) API
 
-Envie um PR nesse repositorio do GitHub contendo <strong>as implementações</strong> do projeto com base na arquitetura descrita que você desenvolveu do sistema (Queremos avaliar sua lógica de programação e estruturação do código). 
+```bash
+cd api
+python -m venv .venv
+source .venv/bin/activate  # Linux/macOS
+# .venv\Scripts\activate   # Windows PowerShell
+pip install -r requirements.txt
 
-Para testar as implementações de seu projeto antes de enviar, recomendamos o uso do free tier das nuvens públicas ou projetos que emulem localmente tais nuvens como o localstack (https://github.com/localstack/localstack).
+# Opcional: criar chave Fernet para criptografia local
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
+export SECRET_ENCRYPTION_KEY="<chave-gerada>"  # Linux/macOS
+# set SECRET_ENCRYPTION_KEY=<chave-gerada>      # Windows CMD
+# $env:SECRET_ENCRYPTION_KEY="<chave-gerada>"  # PowerShell
+
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Alternância de storage:
+- `STORAGE_BACKEND=sqlite` para ambiente local (usa `DATABASE_PATH`)
+- `STORAGE_BACKEND=dynamodb` para AWS (usa `SECRETS_TABLE` e `AWS_REGION`)
+- `SECRET_ENCRYPTION_KEY_SSM_PARAM` (AWS): nome do parâmetro SecureString no SSM com a chave Fernet
+
+Windows PowerShell (recomendado):
+
+```powershell
+cd C:\Users\kaiqu\apply_for_jobs\api
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+$env:SECRET_ENCRYPTION_KEY="COLE_A_CHAVE_AQUI"
+$env:STORAGE_BACKEND="sqlite"
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Healthcheck:
+
+```bash
+curl http://localhost:8000/health
+```
+
+## 2) Web
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Aplicação web:
+- `http://localhost:5173`
+
+## 3) Rodar testes da API
+
+No diretório `api`:
+
+```bash
+pytest -q
+```
+
+Você deve ver os testes de:
+- limite de visualizações
+- expiração por tempo
+- geração de senha conforme política
+
+## 4) Rodar testes do Web
+
+No diretório `web`:
+
+```bash
+npm test
+```
+
+## API (resumo)
+
+## POST `/api/secrets`
+
+Cria um segredo com senha manual ou gerada.
+
+Exemplo com geração:
+
+```json
+{
+  "generate": {
+    "length": 16,
+    "include_uppercase": true,
+    "include_lowercase": true,
+    "include_digits": true,
+    "include_symbols": true
+  },
+  "max_views": 2,
+  "ttl_days": 1,
+  "ttl_extra_hours": 0
+}
+```
+
+Exemplo com senha manual:
+
+```json
+{
+  "password": "MinhaSenha#2026",
+  "max_views": 2,
+  "ttl_days": 1,
+  "ttl_extra_hours": 0
+}
+```
+
+Retorno:
+
+```json
+{
+  "token": "...",
+  "url": "http://localhost:5173/view/...",
+  "expires_at": "2026-02-25T20:20:00+00:00",
+  "max_views": 2
+}
+```
+
+## GET `/api/secrets/{token}`
+
+Consome uma visualização da senha.
+
+Retorno:
+
+```json
+{
+  "password": "...",
+  "expires_at": "2026-02-25T20:20:00+00:00",
+  "views_remaining": 1
+}
+```
+
+Se expirado/consumido:
+- `404` com `Senha indisponível ou expirada.`
+
+## Observações de segurança
+
+- A senha é criptografada antes de persistir.
+- Em produção, usar AWS KMS + DynamoDB TTL + API Gateway + WAF + CloudWatch.
+- Nunca registrar senha em logs.
+
+## Infraestrutura AWS (SAM)
+
+- Template: `infra/template.yaml`
+- Recursos: `AWS Lambda + API Gateway HTTP API + DynamoDB (TTL)`
+
+Criar chave no SSM (uma vez):
+
+```bash
+KEY=$(python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+aws ssm put-parameter \
+  --name "/secure-password-share/fernet-key" \
+  --type "SecureString" \
+  --value "$KEY" \
+  --overwrite
+```
+
+Exemplo de deploy:
+
+```bash
+sam build -t infra/template.yaml
+sam deploy --guided \
+  --parameter-overrides \
+    AppBaseUrl=https://seu-web.exemplo.com \
+    FrontendOrigin=https://seu-web.exemplo.com \
+    StorageBackend=dynamodb \
+    SecretsTableName=secure-password-secrets \
+    EncryptionKeySsmParam=/secure-password-share/fernet-key
+```
+
+## GitHub Actions (deploy automático)
+
+Workflows:
+- `.github/workflows/api-deploy.yml` (SAM/API/Lambda/DynamoDB)
+- `.github/workflows/web-deploy.yml` (React -> S3 + CloudFront)
+
+Secrets obrigatórios no repositório:
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+- `AWS_REGION`
+- `SAM_STACK_NAME`
+- `APP_BASE_URL`
+- `FRONTEND_ORIGIN`
+- `SECRETS_TABLE_NAME`
+- `ENCRYPTION_KEY_SSM_PARAM`
+- `VITE_API_BASE`
+- `S3_BUCKET`
+- `CLOUDFRONT_DISTRIBUTION_ID`

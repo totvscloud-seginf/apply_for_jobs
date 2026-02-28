@@ -1,0 +1,65 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python api
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.venv/
+venv/
+api/.venv/
+api/venv/
+
+# Local databases / runtime files
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Node / React web
+node_modules/
+web/node_modules/
+web/dist/
+web/.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build artifacts
+build/
+dist/
+
+# Terraform / cloud tooling (future use)
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Misc
+tmp/
+temp/
+
+# Legacy folders (local cleanup pending on Windows filesystem)
+backend/
+frontend/
