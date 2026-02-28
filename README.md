@@ -95,10 +95,7 @@ curl https://ot5xrpk51j.execute-api.us-east-2.amazonaws.com/api/secrets/TOKEN
 │   ├── index.html
 │   └── package.json
 ├── infra
-│   └── template.yaml
-└── docs
-    ├── architecture.md
-    └── apresentacao_sistema.md
+   └── template.yaml
 ```
 
 ## Como rodar localmente

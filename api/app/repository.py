@@ -32,3 +32,7 @@ def create_secret(
 def consume_secret(token: str) -> SecretRecord | None:
     now = int(time.time())
     return get_secret_repository().consume_secret(token, now)
+
+
+def revoke_secret(token: str) -> bool:
+    return get_secret_repository().revoke_secret(token)

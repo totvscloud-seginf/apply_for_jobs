@@ -101,3 +101,19 @@ class DynamoDBSecretRepository(SecretRepository):
             views_used=new_views,
             expires_at_epoch=expires_at,
         )
+
+    def revoke_secret(self, token: str) -> bool:
+        from botocore.exceptions import ClientError
+
+        table = self._table()
+        try:
+            table.delete_item(
+                Key={"token": token},
+                ConditionExpression="attribute_exists(token)",
+            )
+            return True
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code")
+            if code == "ConditionalCheckFailedException":
+                return False
+            raise

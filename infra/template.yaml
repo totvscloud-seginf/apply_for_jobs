@@ -44,6 +44,7 @@ Resources:
         AllowMethods:
           - GET
           - POST
+          - DELETE
 
   SecretsTable:
     Type: AWS::DynamoDB::Table
@@ -103,6 +104,12 @@ Resources:
             ApiId: !Ref SecretsApi
             Path: /api/secrets/{token}
             Method: GET
+        RevokeSecret:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretsApi
+            Path: /api/secrets/{token}
+            Method: DELETE
 
 Outputs:
   ApiBaseUrl:

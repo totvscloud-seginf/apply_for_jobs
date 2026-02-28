@@ -4,7 +4,7 @@ import secrets
 from dataclasses import dataclass
 
 from app.password_generator import generate_password
-from app.repository import consume_secret, create_secret
+from app.repository import consume_secret, create_secret, revoke_secret
 from app.schemas import CreateSecretRequest
 from app.security import decrypt_secret, encrypt_secret
 
@@ -18,6 +18,10 @@ class SecretUnavailableError(Exception):
 
 
 class SecretDecryptError(Exception):
+    pass
+
+
+class SecretRevokeError(Exception):
     pass
 
 
@@ -85,3 +89,9 @@ def reveal_secret_use_case(token: str) -> RevealedSecret:
         expires_at_epoch=record.expires_at_epoch,
         views_remaining=max(record.max_views - record.views_used, 0),
     )
+
+
+def revoke_secret_use_case(token: str) -> None:
+    revoked = revoke_secret(token)
+    if not revoked:
+        raise SecretRevokeError("Senha indisponível ou expirada.")

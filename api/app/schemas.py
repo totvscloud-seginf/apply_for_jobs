@@ -71,3 +71,8 @@ class RevealSecretResponse(BaseModel):
     password: str
     expires_at: datetime
     views_remaining: int
+
+
+class RevokeSecretResponse(BaseModel):
+    revoked: bool
+    detail: str

@@ -73,6 +73,32 @@ def test_secret_expires_by_time(client: TestClient, clock: dict[str, int]) -> No
     assert expired_response.status_code == 404
 
 
+def test_secret_can_be_revoked(client: TestClient, clock: dict[str, int]) -> None:
+    clock["now"] = 1_700_000_210
+    create_response = client.post(
+        "/api/secrets",
+        json={
+            "password": "Revogavel#1",
+            "max_views": 3,
+            "ttl_seconds": 3600,
+        },
+    )
+    assert create_response.status_code == 200
+    token = create_response.json()["token"]
+
+    revoke_response = client.delete(f"/api/secrets/{token}")
+    assert revoke_response.status_code == 200
+    assert revoke_response.json()["revoked"] is True
+
+    reveal_response = client.get(f"/api/secrets/{token}")
+    assert reveal_response.status_code == 404
+
+
+def test_revoke_unavailable_secret_returns_404(client: TestClient) -> None:
+    response = client.delete("/api/secrets/token-inexistente")
+    assert response.status_code == 404
+
+
 def test_generated_password_respects_policy(client: TestClient, clock: dict[str, int]) -> None:
     clock["now"] = 1_700_000_300
     create_response = client.post(
@@ -214,3 +240,17 @@ def test_reveal_endpoint_skips_cleanup_in_dynamodb_mode(client: TestClient, monk
     response = client.get("/api/secrets/tok456")
     assert response.status_code == 200
     assert response.json()["password"] == "abc123"
+
+
+def test_revoke_endpoint_skips_cleanup_in_dynamodb_mode(client: TestClient, monkeypatch) -> None:
+    object.__setattr__(settings, "storage_backend", "dynamodb")
+
+    def fail_cleanup() -> int:
+        raise AssertionError("cleanup_expired should not be called in dynamodb mode")
+
+    monkeypatch.setattr(main_module, "cleanup_expired", fail_cleanup)
+    monkeypatch.setattr(main_module, "revoke_secret_use_case", lambda _token: None)
+
+    response = client.delete("/api/secrets/tok789")
+    assert response.status_code == 200
+    assert response.json()["revoked"] is True

@@ -25,3 +25,16 @@ export async function revealSecret(token) {
 
   return response.json()
 }
+
+export async function revokeSecret(token) {
+  const response = await fetch(`${API_BASE}/api/secrets/${token}`, {
+    method: 'DELETE'
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.detail || 'Nao foi possivel revogar a senha.')
+  }
+
+  return response.json()
+}

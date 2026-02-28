@@ -110,3 +110,12 @@ class SQLiteSecretRepository(SecretRepository):
             )
         finally:
             conn.close()
+
+    def revoke_secret(self, token: str) -> bool:
+        conn = self._connect()
+        try:
+            cursor = conn.execute("DELETE FROM secrets WHERE token = ?", (token,))
+            conn.commit()
+            return cursor.rowcount > 0
+        finally:
+            conn.close()

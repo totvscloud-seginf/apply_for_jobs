@@ -1,6 +1,6 @@
 import { Link, Route, Routes, useParams } from 'react-router-dom'
 import { useState } from 'react'
-import { createSecret, revealSecret } from './api'
+import { createSecret, revealSecret, revokeSecret } from './api'
 
 function formatDateTime(value) {
   const date = new Date(value)
@@ -271,6 +271,8 @@ function ViewPage() {
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [revoking, setRevoking] = useState(false)
+  const [showRevokeConfirm, setShowRevokeConfirm] = useState(false)
 
   const onReveal = async () => {
     setLoading(true)
@@ -310,6 +312,24 @@ function ViewPage() {
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
       setError('Nao foi possivel copiar automaticamente.')
+    }
+  }
+
+  const onConfirmRevoke = async () => {
+    setRevoking(true)
+    setError('')
+    try {
+      await revokeSecret(token)
+      setPassword('')
+      setViewsRemaining(null)
+      setExpiresAt('')
+      setCopied(false)
+      setIsPasswordVisible(false)
+      setShowRevokeConfirm(false)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setRevoking(false)
     }
   }
   
@@ -368,7 +388,28 @@ function ViewPage() {
         </div>
       )}
       {error && <p className="error">{error}</p>}
-      <Link className="back-link" to="/">Criar nova URL</Link>
+      <div className="footer-actions">
+        <button type="button" className="action-btn action-btn-danger" onClick={() => setShowRevokeConfirm(true)} disabled={revoking || !password}>
+          {revoking ? 'Revogando...' : 'Revogar senha'}
+        </button>
+        <Link className="action-btn action-btn-primary" to="/">Criar nova URL</Link>
+      </div>
+      {showRevokeConfirm && (
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="revoke-title">
+          <div className="modal-card">
+            <h2 id="revoke-title">Revogar senha?</h2>
+            <p>Essa ação remove a senha imediatamente e o link deixa de funcionar.</p>
+            <div className="modal-actions">
+              <button type="button" className="action-btn action-btn-ghost" onClick={() => setShowRevokeConfirm(false)} disabled={revoking}>
+                Cancelar
+              </button>
+              <button type="button" className="action-btn action-btn-danger" onClick={onConfirmRevoke} disabled={revoking}>
+                {revoking ? 'Revogando...' : 'Confirmar revogação'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
