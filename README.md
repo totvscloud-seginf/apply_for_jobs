@@ -1,68 +1,57 @@
-# Avaliação de conhecimentos em Desenvolvimento de Software
+# PWPass
 
-## Considere a seguinte necessidade:
- 
-Precisamos enviar uma senha de maneira segura para um cliente. Para isso, ao invés de encaminhá-la via E-mail, SMS, Slack, etc, foi dado como solução o desenvolvimento de um sistema com as seguintes funções:
- 
-1- Usuário irá inserir uma <strong>senha</strong> ou solicitar ao Sistema para gerar <strong>senha aleatória</strong> baseada em <strong>políticas de complexidade</strong> (tipo de caracteres, números, letras, tamanho, etc); 
-- **Exemplo1**: o usuário digita sua senha no campo de texto;
-- **Exemplo2**: o usuário seleciona os parametros de complexidade de senha e ao clicar no botão "Gerar Senha" irá obter uma senha aleatória;
+Generate secure passwords and share them securely.
 
-2- Usuário irá especificar <strong>quantas vezes</strong> a senha gerada poderá ser vista e <strong>qual o tempo</strong> que a senha ficará válida;
-- **Exemplo**: o usuário irá especificar que a senha possa ser vista apenas <em>duas vezes</em> pelo prazo de <em>um dia</em>;
+## Architecture
 
-3- O sistema irá <strong>gerar uma URL</strong> que dá acesso a visualização da senha, baseando-se nos critérios do item 02;
-- **Exemplo**: o usuário enviará a URL para que o cliente possa visualizar a senha;
+```mermaid
+flowchart TD
+    U[User Browser] --> FE["React SPA"]
+    FE -->|"POST /secrets"| APIGW[API Gateway HTTP API v2]
+    FE -->|"GET /secrets/{token}/meta"| APIGW
+    FE -->|"POST /secrets/{token}/view"| APIGW
+    FE -->|"DELETE /secrets/{token}"| APIGW
 
-4- Após atingir a quantidade de visualizações ou o tempo disponível, o sistema <strong>bloqueia/elimina</strong> a visualização da senha (expirado).
-A senha <strong>não deve ser armazenada</strong> após sua expiração
-- **Exemplo1**: 
-    Senha foi gerada para 2 visualizações e 2 dias de prazo. 
-    Cliente clicou na url 3 vezes seguidas no primeiro dia.
-    1º acesso: senha disponível e pôde ser visualizada. Contador atualizado para 1 view
-    2º acesso: senha disponível e pôde ser visualizada. Contador atualizado para 2 views=limite definido. Senha deletada
-    3º acesso: senha já deletada da base. Retorna mensagem de senha indispovível
-- **Exemplo2**: 
-    Senha foi gerada para 2 visualizações e 2 dias de prazo. 
-    Cliente só clicou na url depois de 4 dias que a mesma foi gerada.
-    1º acesso: senha já deletada da base após o prazo de 2 dias. Retorna mensagem de senha indispovível
-- **Exemplo3**: 
-    Senha foi gerada para 2 visualizações e 2 dias de prazo. 
-    Cliente clicou na url 2 vezes: uma assim que recebeu a mesma e a segunda depois de 5 dias.
-    1º acesso: senha disponível e pôde ser visualizada. Contador atualizado para 1 view
-    2º acesso: senha já deletada da base após o prazo de 2 dias. Retorna mensagem de senha indispovível
+    APIGW --> API[Lambda API - Go]
+    API -->|encrypt/decrypt| KMS[KMS Key]
+    API -->|read/write| DDB[("DynamoDB")]
 
-## Design
+    EB["EventBridge Rule<br>(every 1 hour)"] --> CLEAN[Lambda cleanup - Go]
+    CLEAN -->|scan + delete expired| DDB
+```
 
-1 - <strong>Monte um desenho</strong> com a arquitetura desse sistema, considerando todos os <strong>componentes e tecnologias</strong> necessárias para o seu correto funcionamento. Considere essa topologia utilizando, obrigatoriamente, provedores de nuvens públicas trabalhando com o <strong>conceito de serverless</strong>. Escolha a nuvem que tiver mais conforto em trabalhar (AWS, GCP, Azure, etc). Para o backend recomendamos o uso dos serviços:
-- AWS: Lambda, API Gateway, DynamoDB, entre outros que não precisem de servidor (dessa forma, desaconselhamos o uso de EC2, EKS, RDS, etc)
-- GCP: Cloud Functions, Cloud Endpoints, Cloud Firestore, entre outros que não precisem de servidor (dessa forma, desaconselhamos o uso de Compute Engine, GKE, Cloud SQL, etc)
-- Azure: Functions, API Management, CosmosDB, entre outros que não precisem de servidor (dessa forma, desaconselhamos o uso de Virtual Machine, AKS, SQL Database, etc)
- 
-2 - Explique como atender cada uma das 4 funções elencadas acima (requisítos) e o racional de sua decisão. 
-- **Exemplo**: A senha aleatória será gerada no front-end por xyz, ou será gerada com uma função no backend por abc.
- 
-3 - <strong>Opcional:</strong> Avalie quais <strong>controles de segurança</strong> são pertinentes para esse sistema, com o objetivo de protegê-lo ao máximo, evitando vazamento de dados (ex: considere o <strong>OWASP Top10</strong>). Questões de auditoria e logging são importantes também. 
+## Screenshots
 
-4 - Sinta-se livre para adicionar seus comentários de novas melhorias que você julgar desejável. A TOTVS estimula a criatividade e a liberdade de expressão!
- 
-Faça uma sucinta explicação sobre o racional do seu desenho.
+| Generate & configure | Share link ready |
+|---|---|
+| ![Generate page](frontend/docs/pwpass.png) | ![Share link result](frontend/docs/pwpass2.png) |
 
-Essa documentação pode ser entregue em um arquivo pdf ou como parte da documentação no repositório (Arquivos MarkDown com topologia no Draw.io, etc)
+| Recipient view | Expired link |
+|---|---|
+| ![View page](frontend/docs/pwpass3.png) | ![Expired](frontend/docs/pwpass4.png) |
 
-## Implementação
+## Design Decisions
 
-Faça um Fork desse repositório, Crie uma branch com seu nome (ex: application/jose_silva). 
+**Password generation happens entirely in the browser.**
+The server never sees a candidate password before the user decides to share it. If generation were server-side, every "generate" click would send a request, and the server could log or intercept the value before the user even decided to use it. By using the Web Crypto API (`crypto.getRandomValues`) directly in the browser, the password exists only in the user's tab until they explicitly hit "Share Securely".
 
-Selecione uma das linguagens abaixo para implementar o backend do projeto:
-- Python
-- C (e suas variações)
-- Golang
+**Secrets are encrypted at rest with AWS KMS.**
+The Lambda function encrypts the secret content with a KMS key before writing it to DynamoDB, and decrypts it only when someone provides the correct token (and optional passphrase). This means that even if someone got raw access to the DynamoDB table, they'd have ciphertext with no way to decrypt it without going through IAM-controlled KMS.
 
-Selecione um dos frameworks abaixo para implementar o frontend do projeto:
-- ReactJC
-- AngularJS
+**Secrets expire by two independent limits: time and view count.**
+A link that expires in 2 days but can be viewed 6 times covers the common case of sharing with a small team. Using only a time limit would leave the secret accessible to anyone who finds the link during that window, using only a view count would leave it accessible forever if nobody opens it. The combination means the secret disappears as soon as it becomes unnecessary.
 
-Envie um PR nesse repositorio do GitHub contendo <strong>as implementações</strong> do projeto com base na arquitetura descrita que você desenvolveu do sistema (Queremos avaliar sua lógica de programação e estruturação do código). 
+**An optional passphrase adds a second factor.**
+The share link is the "something you have". A passphrase is the "something you know". If the link leaks (forwarded email, chat history, shoulder surfing), the passphrase keeps the secret safe. It's opt-in because most single-use shares don't need it, and friction is a real cost.
 
-Para testar as implementações de seu projeto antes de enviar, recomendamos o uso do free tier das nuvens públicas ou projetos que emulem localmente tais nuvens como o localstack (https://github.com/localstack/localstack).
+**The "allow deletion" toggle is opt-in by the sender, not the recipient.**
+When sharing a password, the sender can choose to let the recipient delete it early, but only if the sender explicitly allows it. This keeps control with the person who created the secret: if you're sharing a credential with a colleague and don't want them to accidentally nuke it before everyone on the team has retrieved it, you just leave the option off. When deletion is allowed, a "Delete Now" button appears on the view page, giving the recipient a clean way to revoke the link once they no longer need it.
+
+**A separate cleanup Lambda handles expired secrets.**
+Rather than checking expiration on every read request, an EventBridge rule fires every hour and scans for expired rows. This keeps the read path simple and avoids the cost of conditional deletes on hot paths. The trade-off is that expired secrets can sit in DynamoDB for up to an hour after their TTL, acceptable here since the API already rejects reads on expired secrets.
+
+## Deploying
+
+### Prerequisites
+
+Required secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `TF_STATE_BUCKET`
